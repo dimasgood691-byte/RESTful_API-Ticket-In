@@ -12,8 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'OPTIONS') {
 }
 
 $host = "localhost";
-$port = "3307"; // <-- Ganti dengan port MySQL Anda
-$db_name = "ticket-in_db";
+$port = "8000"; // <-- Ganti dengan port MySQL Anda
+$db_name = "tiket-in";
 $username = "root";
 $password = "";
 
