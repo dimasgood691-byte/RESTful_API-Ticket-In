@@ -1,0 +1,6 @@
+{
+  "version": "1",
+  "name": "Ticket-In API",
+  "type": "collection",
+  "defaultEnvironment": "Local"
+}

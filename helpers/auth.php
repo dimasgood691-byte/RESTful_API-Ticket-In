@@ -41,17 +41,26 @@ function generateAuthToken(): string
 function createUserToken(PDO $db, int $userId, int $ttlHours = 24): array
 {
     $token = generateAuthToken();
-    $expiresAt = date('Y-m-d H:i:s', time() + ($ttlHours * 3600));
 
+    // Gunakan waktu database (NOW()) agar expires_at konsisten dengan created_at
+    // dan tidak terpengaruh perbedaan timezone antara PHP dan MySQL.
     $stmt = $db->prepare("
         INSERT INTO user_tokens (user_id, token, expires_at)
-        VALUES (:user_id, :token, :expires_at)
+        VALUES (:user_id, :token, DATE_ADD(NOW(), INTERVAL :ttl_hours HOUR))
     ");
-    $stmt->execute([
-        'user_id' => $userId,
-        'token' => $token,
-        'expires_at' => $expiresAt,
-    ]);
+    $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
+    $stmt->bindValue(':token', $token);
+    $stmt->bindValue(':ttl_hours', $ttlHours, PDO::PARAM_INT);
+    $stmt->execute();
+
+    $stmt = $db->prepare("
+        SELECT expires_at
+        FROM user_tokens
+        WHERE token = :token
+        LIMIT 1
+    ");
+    $stmt->execute(['token' => $token]);
+    $expiresAt = (string) $stmt->fetchColumn();
 
     return [
         'token' => $token,
@@ -68,7 +77,10 @@ function requireAuthUser(PDO $db): array
     }
 
     $stmt = $db->prepare("
-        SELECT u.id, u.name, u.email, u.phone, u.created_at, ut.expires_at
+        SELECT
+            u.id, u.name, u.email, u.phone, u.created_at,
+            ut.expires_at,
+            (ut.expires_at <= NOW()) AS is_expired
         FROM user_tokens ut
         INNER JOIN users u ON u.id = ut.user_id
         WHERE ut.token = :token
@@ -81,11 +93,11 @@ function requireAuthUser(PDO $db): array
         jsonResponse(401, false, 'Token tidak valid');
     }
 
-    if (!empty($user['expires_at']) && strtotime((string) $user['expires_at']) <= time()) {
+    if ((int) $user['is_expired'] === 1) {
         jsonResponse(401, false, 'Token sudah kedaluwarsa, silakan login kembali');
     }
 
-    unset($user['expires_at']);
+    unset($user['expires_at'], $user['is_expired']);
     $user['id'] = (int) $user['id'];
 
     return $user;

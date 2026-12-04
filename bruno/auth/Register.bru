@@ -1,0 +1,34 @@
+meta {
+  name: Register
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/endpoints/auth/register.php
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "name": "Budi Santoso",
+    "email": "{{email}}",
+    "phone": "081234567890",
+    "password": "{{password}}"
+  }
+}
+
+tests {
+  test("status harus 201", function() {
+    expect(res.status).to.equal(201);
+  });
+
+  test("registrasi sukses", function() {
+    expect(res.body.success).to.equal(true);
+  });
+}
