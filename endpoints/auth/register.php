@@ -6,11 +6,12 @@ require_once __DIR__ . '/../../middleware/cors.php';
 require_once __DIR__ . '/../../config/database.php';
 require_once __DIR__ . '/../../helpers/response.php';
 require_once __DIR__ . '/../../helpers/validator.php';
+require_once __DIR__ . '/../../helpers/auth.php'; // <-- 1. Tambahkan require helper auth agar fungsi token bisa dipakai
 
 // Endpoint registrasi hanya menerima method POST
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
-    jsonResponse(405, false, 'Metode tidak diizinkan. Gunakan POST.');
+    jsonResponse(405, false, 'Metode tidak diizinkan. Gunakan Method POST.');
 }
 
 $input = getJsonInput();
@@ -96,7 +97,16 @@ try {
         $user['id'] = (int) $user['id'];
     }
 
-    jsonResponse(201, true, 'Registrasi berhasil', $user);
+    // <-- 2. Terbitkan token Bearer secara otomatis setelah registrasi berhasil
+    $tokenData = createUserToken($db, $userId, 24);
+
+    // <-- 3. Kembalikan data user beserta tokennya ke client
+    jsonResponse(201, true, 'Registrasi berhasil', [
+        'user' => $user,
+        'token' => $tokenData['token'],
+        'token_type' => $tokenData['token_type'],
+        'expires_at' => $tokenData['expires_at'],
+    ]);
 } catch (PDOException $e) {
     error_log('Register error: ' . $e->getMessage());
 

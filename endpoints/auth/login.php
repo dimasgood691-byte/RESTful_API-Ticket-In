@@ -11,7 +11,7 @@ require_once __DIR__ . '/../../helpers/auth.php';
 // Endpoint login hanya menerima method POST
 if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
-    jsonResponse(405, false, 'Metode tidak diizinkan. Gunakan POST.');
+    jsonResponse(405, false, 'Metode tidak diizinkan. Gunakan Method POST.');
 }
 
 $input = getJsonInput();
